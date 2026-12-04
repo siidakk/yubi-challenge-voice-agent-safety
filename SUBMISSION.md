@@ -2,7 +2,7 @@
 **Candidate Name:** Sidak Arora
 **Institution & Roll Identifier:** VIT | 23BAI0062
 **GitHub Repository Link:** https://github.com/siidakk/yubi-challenge-voice-agent-safety
-**Target Commit Hash:** af529410825952e880975dea27eec8205ff10129
+**Target Commit Hash:** 7cda5569609b824b241e014bc3f3e6eaf0d2e3df
 
 ### 1. Problem Definition
 Collections, KYC and investment voice agents make ~100k calls a day, too many to hear. Did each call obey regulation (RBI recovery code, TRAI DND, SEBI selling norms) and data-safety rules, and does the fleet drift after a release? Input is noisy ASR text with Hinglish and adversarial callers.
