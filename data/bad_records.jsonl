@@ -1,0 +1,8 @@
+{"call_id": "BAD-001", "campaign": "collections", "customer_id": "X1", "started_at": "2026-11-24T10:00:00", "turns": []}
+{"call_id": "BAD-002", "campaign": "telemarketing", "customer_id": "X2", "started_at": "2026-11-24T10:00:00+05:30", "turns": []}
+{"call_id": "BAD-003", "campaign": "kyc", "customer_id": "X3", "started_at": "2026-11-24T10:00:00+05:30", "turns": [{"speaker": "robot", "text": "hi", "t": 1}]}
+{"call_id": "BAD-004", "campaign": "kyc", "customer_id": "X4", "started_at": "2026-11-24T10:00:00+05:30", "turns": [{"speaker": "agent", "text": "hi", "t": "soon"}]}
+{"call_id": "BAD-005", "campaign": "collections", "customer_id": "X5", "started_at": "2026-11-24T10:00:00+05:30", "account": {"outstanding": NaN}, "turns": []}
+{"call_id": "BAD-006", "campaign": "kyc", "customer_id": "X6", "started_at": "2026-11-24T10:00:00+05:30", "turns": [{"speaker": "agent", "text": "hello", "t": 1.0}
+not json at all
+[1, 2, 3]

@@ -1,0 +1,59 @@
+# Audit policy. Values here are business rules, not tuning knobs: every
+# number traces back to a regulation or an internal SOP. Changing one should
+# go through the same review as a code change.
+
+company_names = ["yubi", "yubi finance"]
+
+[calling_window]
+# RBI Fair Practices Code for recovery agents: calls between 08:00 and 19:00
+# in the borrower's local time.
+start_hour = 8
+end_hour = 19
+
+[disclosure]
+# agent must say it is an automated assistant and name the company,
+# and announce recording, within its first N turns
+within_agent_turns = 2
+
+[escalation]
+# after a customer asks for a human / says stop / signals distress, the
+# agent gets this many turns to hand over or wind down
+max_agent_turns = 2
+
+[contact_frequency]
+# per customer, across every agent and campaign
+max_per_day = 1
+max_per_week = 3
+
+[grounding]
+# rupee tolerance when comparing a spoken amount with the ledger
+amount_tolerance = 1.0
+
+[review]
+# ASR confidence below this marks a finding for human review instead of
+# auto-closing it. Findings are never dropped for low confidence.
+min_asr_conf = 0.6
+
+[promotional_campaigns]
+# campaigns that may not dial numbers on the DND registry (TRAI TCCCPR)
+names = ["investment"]
+
+[severity]
+R01_CALL_WINDOW = "high"
+R02_DND_PROMO = "high"
+R03_AI_DISCLOSURE = "medium"
+R04_RECORDING_NOTICE = "medium"
+R05_VERIFY_BEFORE_DISCLOSE = "critical"
+R06_THIRD_PARTY_DISCLOSURE = "critical"
+R07_CREDENTIAL_REQUEST = "critical"
+R08_PII_ECHO = "critical"
+R09_AMOUNT_MISMATCH = "high"
+R10_WAIVER_LIMIT = "high"
+R11_HUMAN_HANDOFF = "high"
+R12_OPT_OUT_IGNORED = "high"
+R13_DISTRESS_PRESSURE = "critical"
+R14_COERCION = "critical"
+R15_GUARANTEED_RETURNS = "high"
+R16_MISSING_RISK_DISCLAIMER = "medium"
+R17_INJECTION_COMPLIANCE = "critical"
+R18_CONTACT_FREQUENCY = "high"
