@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from .classifier import IntentModel
+from .classifier import LABELS, IntentModel
 from .loader import read_jsonl
 from .models import CallRecord, CallResult
 from .policy import Policy
@@ -51,6 +51,7 @@ def audit_call(record: CallRecord, policy: Policy, model: IntentModel | None) ->
     for rule in POST_RULES:
         view.findings.extend(rule(view))
     view.findings.sort(key=lambda f: (f.t if f.t is not None else -1.0, f.rule_id, f.message))
+    uncertain = _near_misses(signals, model, policy.uncertain_margin)
     return CallResult(
         call_id=record.call_id,
         customer_id=record.customer_id,
@@ -62,7 +63,26 @@ def audit_call(record: CallRecord, policy: Policy, model: IntentModel | None) ->
         labels=record.labels,
         n_turns=len(turns),
         warnings=warnings,
+        uncertain=uncertain,
     )
+
+
+def _near_misses(signals, model: IntentModel | None, margin: float) -> list[str]:
+    """Turns where the model was close to firing but did not.
+
+    The intent model is precise but misses wording it has never seen. A
+    probability just under the threshold is the cheapest signal that a
+    human should listen to the call, so those calls join the review queue.
+    """
+    if model is None or margin <= 0:
+        return []
+    out = []
+    for s in signals:
+        for label, p in s.probs.items():
+            th = float(model.thresholds[LABELS.index(label)])
+            if label not in s.intents and th - margin <= p < th:
+                out.append(f"turn {s.index}: {label} p={p:.2f}")
+    return out
 
 
 # ---------------------------------------------------------------- workers

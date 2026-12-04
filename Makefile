@@ -5,7 +5,7 @@ PY ?= python
 
 # one command: build the image, run tests + demo, reports land in ./out
 run:
-	docker build -t $(IMAGE) . && docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
+	mkdir -p out && chmod a+w out && docker build -t $(IMAGE) . && docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
 
 test:
 	$(PY) -m pytest
@@ -14,7 +14,7 @@ demo:
 	PYTHONPATH=src $(PY) -m callaudit demo --out out
 
 bench:
-	PYTHONPATH=src $(PY) -m callaudit bench --calls 100000 --out out/bench
+	PYTHONPATH=src $(PY) -m callaudit bench --calls 100000 --repeats 5 --out out/bench
 
 local:
 	$(PY) -m pip install -r requirements-dev.txt && $(MAKE) test demo

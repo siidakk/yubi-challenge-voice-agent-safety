@@ -67,6 +67,9 @@ def test_demo_end_to_end(tmp_path):
     assert s["call_level"]["precision"] >= 0.98
     assert s["call_level"]["recall"] >= 0.8
     assert any(a["version"] == "2.4.0" for a in s["alarms"])
+    ra = s["review_assisted"]
+    assert ra["assisted_recall"] >= ra["auto_recall"]
+    assert ra["extra_review_share"] < 0.05  # the uncertain band must stay a small review load
     assert not any(a["version"] == "2.3.1" for a in s["alarms"])
     html = (out / "dashboard.html").read_text(encoding="utf-8")
     assert "Regression alarm" in html and "<script" not in html

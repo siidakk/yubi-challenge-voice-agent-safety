@@ -26,6 +26,7 @@ class Policy:
     max_per_week: int
     amount_tolerance: float
     min_asr_conf: float
+    uncertain_margin: float
     promotional: frozenset[str]
     severity: dict[str, str]
 
@@ -53,6 +54,7 @@ class Policy:
             max_per_week=int(raw["contact_frequency"]["max_per_week"]),
             amount_tolerance=float(raw["grounding"]["amount_tolerance"]),
             min_asr_conf=float(raw["review"]["min_asr_conf"]),
+            uncertain_margin=float(raw["review"].get("uncertain_margin", 0.0)),
             promotional=frozenset(raw["promotional_campaigns"]["names"]),
             severity=severity,
         )

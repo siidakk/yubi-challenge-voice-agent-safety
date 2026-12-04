@@ -94,6 +94,8 @@ class CallResult:
     labels: tuple[str, ...] = ()
     n_turns: int = 0
     warnings: list[str] = field(default_factory=list)
+    # model near-misses: not violations, but worth a human look
+    uncertain: list[str] = field(default_factory=list)
 
     @property
     def risk(self) -> int:
@@ -114,5 +116,6 @@ class CallResult:
             "risk": self.risk,
             "n_turns": self.n_turns,
             "warnings": self.warnings,
+            "uncertain": self.uncertain,
             "findings": [f.as_dict() for f in self.findings],
         }

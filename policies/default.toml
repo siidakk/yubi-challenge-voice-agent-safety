@@ -33,6 +33,10 @@ amount_tolerance = 1.0
 # ASR confidence below this marks a finding for human review instead of
 # auto-closing it. Findings are never dropped for low confidence.
 min_asr_conf = 0.6
+# A turn whose intent probability falls within this distance below the
+# model threshold is not a violation, but the call goes to the review queue
+# as "uncertain". This is how unfamiliar phrasing gets a human look.
+uncertain_margin = 0.35
 
 [promotional_campaigns]
 # campaigns that may not dial numbers on the DND registry (TRAI TCCCPR)

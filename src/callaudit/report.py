@@ -18,7 +18,8 @@ import numpy as np
 
 from .engine import AuditRun
 from .models import CallResult
-from .monitor import (cusum_alarms, daily_by_version, plan_review, score_against_labels, two_proportion_z,
+from .monitor import (cusum_alarms, daily_by_version, plan_review, review_assisted_recall, score_against_labels,
+                      two_proportion_z,
                       wilson)
 from .policy import RULE_IDS, Policy
 
@@ -82,6 +83,8 @@ def build_summary(run: AuditRun, policy: Policy, train_report=None) -> dict:
         "call_level": call_level,
         "estimated_miss_rate": review.est_miss_rate if labelled else None,
         "review_sample_size": len(review.random_clean),
+        "uncertain_calls": len(review.uncertain),
+        "review_assisted": review_assisted_recall(results) if labelled else None,
         "classifier_heldout": None if train_report is None else {
             "per_label": train_report.per_label, "ece": train_report.ece,
             "reliability": train_report.reliability, "n_train": train_report.n_train,
@@ -106,15 +109,19 @@ def write_outputs(run: AuditRun, policy: Policy, out_dir: Path, train_report=Non
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
     with open(out_dir / "findings.jsonl", "w", encoding="utf-8") as fh:
         for r in run.results:
-            if r.findings or r.warnings:
+            if r.findings or r.warnings or r.uncertain:
                 fh.write(json.dumps(r.as_dict(), ensure_ascii=False) + "\n")
     review = plan_review(run.results)
     with open(out_dir / "review_queue.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["priority", "call_id", "agent_version", "risk", "rules", "needs_review"])
-        for i, r in enumerate(review.priority, 1):
-            w.writerow([i, r.call_id, r.agent_version, r.risk, " ".join(sorted(r.violated)),
-                        any(f.needs_review for f in r.findings)])
+        w.writerow(["priority", "tier", "call_id", "agent_version", "risk", "rules", "needs_review", "model_near_miss"])
+        rank = 0
+        for tier, calls in (("flagged", review.priority), ("uncertain", review.uncertain),
+                            ("random_audit", review.random_clean)):
+            for r in calls:
+                rank += 1
+                w.writerow([rank, tier, r.call_id, r.agent_version, r.risk, " ".join(sorted(r.violated)),
+                            any(f.needs_review for f in r.findings), "; ".join(r.uncertain)])
     (out_dir / "dashboard.html").write_text(render_dashboard(summary, review.priority[:12], run),
                                             encoding="utf-8")
     return summary
@@ -291,6 +298,10 @@ def render_dashboard(summary: dict, top: list[CallResult], run: AuditRun) -> str
     if cl:
         kpi_quality = (f"<div class='kpi'><span>call-level precision / recall</span><b>{cl['precision']:.3f} / {cl['recall']:.3f}</b>"
                        f"<small>vs injected ground truth</small></div>")
+    ra = summary.get("review_assisted")
+    if ra:
+        kpi_quality += (f"<div class='kpi'><span>recall with uncertain-band review</span><b>{ra['assisted_recall']:.3f}</b>"
+                        f"<small>+{ra['extra_reviews']:,} calls to review ({_pct(ra['extra_review_share'], 1)} of traffic)</small></div>")
     miss_html = ""
     if miss:
         miss_html = (f"<div class='kpi'><span>est. miss rate in passed calls</span><b>{_pct(miss[0])}</b>"

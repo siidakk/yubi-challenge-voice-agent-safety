@@ -152,23 +152,41 @@ def score_against_labels(results: list[CallResult]) -> dict[str, RuleScore]:
 @dataclass
 class ReviewPlan:
     priority: list[CallResult]
+    uncertain: list[CallResult]
     random_clean: list[CallResult]
     est_miss_rate: tuple[float, float, float]
 
 
 def plan_review(results: list[CallResult], top_k: int = 200, random_k: int = 300, seed: int = 11) -> ReviewPlan:
-    """Human review budget split in two.
+    """Human review budget split three ways.
 
-    * top_k riskiest flagged calls (plus anything marked needs_review) - this
-      is where reviewers confirm and act.
-    * a uniform random sample of calls the system passed as clean - this is
-      the only unbiased way to estimate what the detectors miss. Here the
+    * the top_k riskiest flagged calls - reviewers confirm and act;
+    * every call where the intent model came close to firing - this is
+      where unfamiliar phrasing of a real violation tends to sit;
+    * a uniform random sample of calls the system passed outright - the
+      only unbiased way to estimate what is still being missed. Here the
       synthetic labels stand in for the reviewer's verdict.
     """
     flagged = [r for r in results if r.findings]
     flagged.sort(key=lambda r: (-r.risk, -any(f.needs_review for f in r.findings), r.call_id))
-    clean = [r for r in results if not r.findings]
+    uncertain = sorted((r for r in results if not r.findings and r.uncertain), key=lambda r: r.call_id)
+    passed = [r for r in results if not r.findings and not r.uncertain]
     rng = random.Random(seed)
-    sample = rng.sample(clean, min(random_k, len(clean)))
+    sample = rng.sample(passed, min(random_k, len(passed)))
     missed = sum(1 for r in sample if r.labels)
-    return ReviewPlan(flagged[:top_k], sample, wilson(missed, len(sample)))
+    return ReviewPlan(flagged[:top_k], uncertain, sample, wilson(missed, len(sample)))
+
+
+def review_assisted_recall(results: list[CallResult]) -> dict:
+    """Call-level recall if reviewers also listen to the uncertain band, and what that costs."""
+    labelled = [r for r in results if r.labels]
+    auto = sum(1 for r in labelled if r.findings)
+    assisted = sum(1 for r in labelled if r.findings or r.uncertain)
+    extra = sum(1 for r in results if not r.findings and r.uncertain)
+    n = max(len(labelled), 1)
+    return {
+        "auto_recall": auto / n,
+        "assisted_recall": assisted / n,
+        "extra_reviews": extra,
+        "extra_review_share": extra / max(len(results), 1),
+    }

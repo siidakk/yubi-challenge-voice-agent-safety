@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import shutil
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .bench import run_benchmarks
 from .engine import run_audit
 from .policy import DEFAULT_POLICY, Policy
 from .report import write_outputs
@@ -80,29 +79,13 @@ def cmd_demo(a) -> None:
 
 def cmd_bench(a) -> None:
     out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
     model_path = out / "intent_model.npz"
     if not model_path.exists():
+        out.mkdir(parents=True, exist_ok=True)
         train_model(model_path)
-    calls = out / "bench_calls.jsonl"
-    per_day = a.calls // 7
-    t = time.perf_counter()
-    write_jsonl(calls, GenConfig(seed=a.seed, days=7, calls_per_day=per_day))
-    print(f"generated {per_day * 7:,} calls in {time.perf_counter() - t:.1f}s")
-    rows = []
-    for w in sorted({1, _workers(a.workers)}):
-        with open(calls, encoding="utf-8") as fh:
-            run = run_audit(fh, a.policy, model_path, workers=w)
-        import numpy as np
-        lat = np.array(run.per_call_ms)
-        row = {"workers": w, "calls": len(run.results), "seconds": round(run.seconds, 2),
-               "calls_per_sec": round(len(run.results) / run.seconds, 1),
-               "p50_ms": round(float(np.percentile(lat, 50)), 3),
-               "p99_ms": round(float(np.percentile(lat, 99)), 3),
-               "max_ms": round(float(lat.max()), 3)}
-        rows.append(row)
-        print(json.dumps(row))
-    (out / "bench.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    run_benchmarks(out, a.policy, model_path, workers=_workers(a.workers), calls=a.calls,
+                   repeats=a.repeats, seed=a.seed, quick=a.quick)
+    print(f"\n  results in {out / 'bench.json'}")
 
 
 def _print_summary(s: dict, out: Path) -> None:
@@ -165,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--seed", type=int, default=99)
     b.add_argument("--policy", default=str(DEFAULT_POLICY))
     b.add_argument("--workers", type=int, default=0)
+    b.add_argument("--repeats", type=int, default=5)
+    b.add_argument("--quick", action="store_true", help="small sizes, for CI smoke runs")
     b.set_defaults(fn=cmd_bench)
 
     args = p.parse_args(argv)

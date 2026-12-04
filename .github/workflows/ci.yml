@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+      - name: install pinned dependencies
+        run: pip install -r requirements-dev.txt
+      - name: test suite
+        run: python -m pytest
+
+  docker:
+    # exactly what an evaluator runs: build the image, run tests + demo inside it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: docker build -t yubi-voice-audit .
+      - name: run (tests + end-to-end demo), must finish inside 3 minutes
+        run: |
+          mkdir -p out && chmod 777 out
+          start=$(date +%s)
+          docker run --rm -v "$PWD/out:/app/out" yubi-voice-audit
+          echo "container wall time: $(( $(date +%s) - start ))s"
+      - name: check reports
+        run: |
+          for f in dashboard.html summary.json findings.jsonl review_queue.csv; do test -s "out/$f"; done
+          python3 -c "import json; s=json.load(open('out/summary.json')); print(json.dumps({k: s[k] for k in ('calls_audited','call_level','alarms','performance')}, indent=1))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: |
+            out/dashboard.html
+            out/summary.json
+            out/review_queue.csv
+
+  benchmark-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+      - run: pip install -r requirements.txt
+      - name: quick benchmark (repeats, scaling, stress)
+        run: PYTHONPATH=src python -m callaudit bench --calls 21000 --repeats 3 --quick --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench
+          path: out/bench.json
