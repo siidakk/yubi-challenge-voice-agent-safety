@@ -2,7 +2,7 @@
 **Candidate Name:** Sidak Arora
 **Institution & Roll Identifier:** VIT | 23BAI0062
 **GitHub Repository Link:** https://github.com/siidakk/AI-Voice-Agent-Safety
-**Target Commit Hash:** 0e4bd0258e0d8c82727bb81b3334d9c4dd678eed
+**Target Commit Hash:** af529410825952e880975dea27eec8205ff10129
 
 ### 1. Problem Definition
 Collections, KYC and investment voice agents make ~100k calls a day, too many to hear. Did each call obey regulation (RBI recovery code, TRAI DND, SEBI selling norms) and data-safety rules, and does the fleet drift after a release? Input is noisy ASR text with Hinglish and adversarial callers.
