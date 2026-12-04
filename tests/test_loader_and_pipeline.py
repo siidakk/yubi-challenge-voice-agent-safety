@@ -73,3 +73,14 @@ def test_demo_end_to_end(tmp_path):
     assert not any(a["version"] == "2.3.1" for a in s["alarms"])
     html = (out / "dashboard.html").read_text(encoding="utf-8")
     assert "Regression alarm" in html and "<script" not in html
+
+
+def test_audit_on_unseen_file_without_a_model(tmp_path):
+    """What an evaluator does first: point the audit command at their own file in a fresh checkout."""
+    out = tmp_path / "audit"
+    model = tmp_path / "no_model_yet" / "intent_model.npz"
+    assert main(["audit", "--input", str(ROOT / "data" / "sample_calls.jsonl"),
+                 "--model", str(model), "--out", str(out), "--workers", "1"]) == 0
+    assert model.exists()
+    s = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert s["calls_audited"] == 300 and s["call_level"]["precision"] == 1.0

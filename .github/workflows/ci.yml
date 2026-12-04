@@ -37,6 +37,11 @@ jobs:
         run: |
           for f in dashboard.html summary.json findings.jsonl review_queue.csv; do test -s "out/$f"; done
           python3 -c "import json; s=json.load(open('out/summary.json')); print(json.dumps({k: s[k] for k in ('calls_audited','call_level','alarms','performance')}, indent=1))"
+      - name: audit unseen data with the audit command, fresh container, no pre-trained model
+        run: |
+          mkdir -p out/own && chmod 777 out/own
+          docker run --rm -v "$PWD/data:/app/input:ro" -v "$PWD/out/own:/app/out" yubi-voice-audit             python -m callaudit audit --input /app/input/sample_calls.jsonl --out out
+          test -s out/own/dashboard.html
       - uses: actions/upload-artifact@v4
         with:
           name: audit-report

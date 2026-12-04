@@ -29,6 +29,13 @@ That builds the image, runs the full test suite, then trains the model, generate
 week of traffic (21,000 calls, plus junk lines and replays), audits it and writes the
 reports. It takes about 1.5 minutes on a laptop. Open `out/dashboard.html` afterwards.
 
+Audit your own call file (JSONL, format below) with the same image. The model is
+trained on first use if there isn't one yet (seeded, so always the same weights):
+
+```bash
+docker run --rm -v "$(pwd)/data:/app/input:ro" -v "$(pwd)/out:/app/out" yubi-voice-audit   python -m callaudit audit --input /app/input/sample_calls.jsonl --out out
+```
+
 Without Docker (Python 3.11):
 
 ```bash

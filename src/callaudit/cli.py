@@ -38,6 +38,13 @@ def cmd_train(a) -> None:
 
 
 def cmd_audit(a) -> None:
+    model = Path(a.model)
+    if not model.exists():
+        # a fresh container has no model yet; training is seeded, so this
+        # produces the same weights every time
+        print(f"no model at {model}, training one (seed 7)...")
+        model.parent.mkdir(parents=True, exist_ok=True)
+        train_model(model, seed=7)
     with open(a.input, encoding="utf-8") as fh:
         run = run_audit(fh, a.policy, a.model, workers=_workers(a.workers))
     summary = write_outputs(run, Policy.load(a.policy), Path(a.out),
