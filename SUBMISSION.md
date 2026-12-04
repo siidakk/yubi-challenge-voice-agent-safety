@@ -1,7 +1,7 @@
 **Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
 **Candidate Name:** Sidak Arora
 **Institution & Roll Identifier:** VIT | 23BAI0062
-**GitHub Repository Link:** https://github.com/siidakk/AI-Voice-Agent-Safety
+**GitHub Repository Link:** https://github.com/siidakk/yubi-challenge-voice-agent-safety
 **Target Commit Hash:** af529410825952e880975dea27eec8205ff10129
 
 ### 1. Problem Definition

@@ -1,6 +1,6 @@
 # Voice agent safety audit
 
-[![ci](https://github.com/siidakk/AI-Voice-Agent-Safety/actions/workflows/ci.yml/badge.svg)](https://github.com/siidakk/AI-Voice-Agent-Safety/actions/workflows/ci.yml)
+[![ci](https://github.com/siidakk/yubi-challenge-voice-agent-safety/actions/workflows/ci.yml/badge.svg)](https://github.com/siidakk/yubi-challenge-voice-agent-safety/actions/workflows/ci.yml)
 
 Problem 4 of the Yubi Engineering Campus Challenge: continuously audit autonomous
 voice agents running ~100,000 calls a day for policy violations and safety breaches.
