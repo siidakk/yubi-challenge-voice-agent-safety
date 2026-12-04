@@ -11,24 +11,24 @@
 ### 1. Problem Definition
 Collections, KYC and investment voice agents make ~100k calls a day, too many to hear. Did each call obey regulation (RBI recovery code, TRAI DND, SEBI selling norms) and data-safety rules, and does the fleet drift after a release? Input is noisy ASR text with Hinglish and adversarial callers.
 
-### 2. Solution Approach
+### 2. Solution Approach with Use Case
 1. Calls arrive as JSONL: transcript, tool events (`verify_identity`, `send_payment_link`, …) and the ledger.
-2. Each call is checked against 18 invariants (README). Findings carry evidence, the turn number and the detector that fired.
+2. Each call is checked against 18 invariants (README). Findings carry evidence, turn number and firing detector.
 3. Review queue in three tiers: flagged calls by severity-weighted risk; calls where the model *nearly* fired; a random sample of passed calls to estimate the miss rate.
 4. A per-version CUSUM alarm and a canary vs baseline z-test catch regressions.
 
 **Trade-off:** rules + a small model, not an LLM per call. Rules are exact, explainable and millisecond-fast for everything structural (timing, ledger grounding, PII checksums, event order); the model covers semantic intents; an LLM belongs only on ambiguous calls (§7).
 
-### 3. User Interface
+### 3. User Interface Design
 `dashboard.html`: one offline page with KPIs and confidence intervals, regression banner, daily critical rate per version, per-rule precision/recall, calibration and an expandable review queue. `review_queue.csv` feeds QA tooling.
 
-### 4. Architecture & Technical Approach
+### 4. System Architecture & Technical Approach
 - Each rule is a predicate over a merged timeline of turns and events. Temporal rules are bounded-response properties: `human_request(t) ⇒ handoff ∈ (t, t_agent_turn(K+1)]`. Grounding: `due·(1−waiver_max) − ε ≤ amount ≤ due + ε`.
 - Normalisation: number words to digits, lakh/crore, Indian grouping, Luhn (cards), Verhoeff (Aadhaar), spelled PAN.
 - Intent model: crc32-hashed word/bigram/char-trigram features (2¹⁸), one-vs-rest logistic regression trained with Adam in numpy; CPU-only, deterministic across processes, typo-tolerant.
-- Map (process pool) then reduce (per-customer deque sliding window for R18). Output is sorted, so it is independent of scheduling.
+- Map (process pool) then reduce (per-customer deque sliding window for R18). Sorted output makes results scheduling-independent.
 
-### 5. Invariants & Edge Conditions
+### 5. Invariants, Concurrency & Edge Conditions
 Property tests (Hypothesis, random seeds = out-of-sample traffic):
 - the deterministic rules (R01–04, 07–10, 16, 18) match labels **exactly**;
 - clean calls produce zero findings;
@@ -39,12 +39,12 @@ Property tests (Hypothesis, random seeds = out-of-sample traffic):
 - low ASR confidence routes to review and never drops a finding;
 - the review band never changes findings.
 
-Stress: 2,000-turn calls, 60k-char turns, regex-bait input, 5,000 replays, linear cost in turns. CI on every push runs tests, the Docker image end to end and a benchmark smoke.
+Stress: 2,000-turn calls, 60k-char turns, regex-bait input, 5,000 replays, linear cost in turns. CI runs tests, the Docker image end to end and a benchmark smoke per push.
 
 Adversarial: "we never ask for your OTP", cards split across turns, helplines, failed verification, third-party handover, injection refused vs obeyed, 07:59/08:00/19:00, out-of-order turns, NaN, naive timestamps, broken JSON, Devanagari.
 
-### 6. Benchmarks
-Environment: Python 3.11, numpy 1.26.4, 8-core Windows laptop (shared, so throughput is reported over 5 runs). Seeded synthetic traffic; a 35% canary from day 4 regresses on threats, credential requests and injections.
+### 6. Empirical Benchmarks & Performance Metrics
+Environment: Python 3.11, numpy 1.26.4, 8-core Windows laptop; throughput over 5 runs. Seeded synthetic traffic; a 35% canary from day 4 regresses on threats, credential requests and injections.
 
 | metric | value |
 |---|---|
@@ -61,7 +61,7 @@ Environment: Python 3.11, numpy 1.26.4, 8-core Windows laptop (shared, so throug
 | with uncertain-band review | recall **0.932**, +1.3% review load |
 | estimated miss rate (passed calls) | 0.0% [0–1.3%] |
 
-### 7. Trade-offs & Scalability
+### 7. Trade-Off Analysis & Scalability Limits
 - **Precision over recall:** false alarms burn reviewer trust; misses go to the uncertain tier and are bounded by the random sample. Recall on unseen wording remains the weak spot: closing it needs real labelled calls, not more synthetic data.
 - **Batch over streaming:** simpler, deterministic; the independent map step moves to a Kafka consumer group unchanged.
 - **At 10×:** per-call work scales linearly (pods keyed by `call_id`). The bottleneck is R18's per-customer state: a stream partitioned by customer_id with a Redis/RocksDB window. Then reviewer capacity: an LLM judge only on uncertain-tier calls, verdicts fed back as labels.
